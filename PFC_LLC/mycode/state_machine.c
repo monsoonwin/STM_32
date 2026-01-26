@@ -1,111 +1,111 @@
 /****************************************************************************************
   * @file    state_machine.c
-  * @author  ¼â½ĞµÄ±äÑ¹Æ÷
+  * @author  å°–å«çš„å˜å‹å™¨
   * @version V1.0.0
-	* @Êı×ÖµçÔ´½»Á÷Èº  599937745
-  * @ÌÔ±¦µêÆÌÁ´½Ó£ºhttps://shop239216898.taobao.com/?spm=2013.1.1000126.d21.5e571852VY9erz
-  * @LegalDeclaration £º±¾ÎÄµµÄÚÈİÄÑÃâ´æÔÚBug£¬½öÏŞÓÚ½»Á÷Ñ§Ï°£¬½ûÖ¹ÓÃÓÚÈÎºÎµÄÉÌÒµÓÃÍ¾
-	* @Copyright   Öø×÷È¨¹éÊı×ÖµçÔ´¿ªÔ´ÉçÇøËùÓĞ
+	* @æ•°å­—ç”µæºäº¤æµç¾¤  599937745
+  * @æ·˜å®åº—é“ºé“¾æ¥ï¼šhttps://shop239216898.taobao.com/?spm=2013.1.1000126.d21.5e571852VY9erz
+  * @LegalDeclaration ï¼šæœ¬æ–‡æ¡£å†…å®¹éš¾å…å­˜åœ¨Bugï¼Œä»…é™äºäº¤æµå­¦ä¹ ï¼Œç¦æ­¢ç”¨äºä»»ä½•çš„å•†ä¸šç”¨é€”
+	* @Copyright   è‘—ä½œæƒå½’æ•°å­—ç”µæºå¼€æºç¤¾åŒºæ‰€æœ‰
 *****************************************************************************************/
 
 #include "state_machine.h"
-/**********************¶¨Òå±äÁ¿**********************************/
-float   PFC_voltage     =0.0f;  //PFCÉıÑ¹390V
-float   PFC_current     =0.0f;  //PFCµç¸ĞµçÁ÷
-float   AC_peak_voltage =0.0f;  //AC½»Á÷ÊäÈëµçÑ¹Ë²Ê±Öµ
-float   AC_RMS2         =0.0f;  //AC½»Á÷ÊäÈëÓĞĞ§Öµ
-float   AC_RMS          =0.0f;  //AC½»Á÷ÊäÈëÓĞĞ§Öµ
+/**********************å®šä¹‰å˜é‡**********************************/
+float   PFC_voltage     =0.0f;  //PFCå‡å‹390V
+float   PFC_current     =0.0f;  //PFCç”µæ„Ÿç”µæµ
+float   AC_peak_voltage =0.0f;  //ACäº¤æµè¾“å…¥ç”µå‹ç¬æ—¶å€¼
+float   AC_RMS2         =0.0f;  //ACäº¤æµè¾“å…¥æœ‰æ•ˆå€¼
+float   AC_RMS          =0.0f;  //ACäº¤æµè¾“å…¥æœ‰æ•ˆå€¼
 
-float   Vout            =0.0f;  //LLCÊä³öµçÑ¹
-float   Iout            =0.0f;  //LLCÊä³öµçÁ÷
+float   Vout            =0.0f;  //LLCè¾“å‡ºç”µå‹
+float   Iout            =0.0f;  //LLCè¾“å‡ºç”µæµ
 
-float   PFC_ovp         =0.0f;  //ÊäÈë¹ıÑ¹±£»¤µã
-float   LLC_ovp         =0.0f;  //Êä³ö¹ıÑ¹±£»¤µã
-float   LLC_ocp         =0.0f;  //Êä³öµçÁ÷¹ıÁ÷±£»¤µã
-float   AC_OVP          =0.0f;  //½»Á÷µçÑ¹¹ıÑ¹±£»¤µã
-float   AC_UVP          =0.0f;  //½»Á÷µçÑ¹Ç·Ñ¹±£»¤µã
-float   AC_OCP          =0.0f;  //½»Á÷µçÑ¹¹ıÁ÷±£»¤µã
+float   PFC_ovp         =0.0f;  //è¾“å…¥è¿‡å‹ä¿æŠ¤ç‚¹
+float   LLC_ovp         =0.0f;  //è¾“å‡ºè¿‡å‹ä¿æŠ¤ç‚¹
+float   LLC_ocp         =0.0f;  //è¾“å‡ºç”µæµè¿‡æµä¿æŠ¤ç‚¹
+float   AC_OVP          =0.0f;  //äº¤æµç”µå‹è¿‡å‹ä¿æŠ¤ç‚¹
+float   AC_UVP          =0.0f;  //äº¤æµç”µå‹æ¬ å‹ä¿æŠ¤ç‚¹
+float   AC_OCP          =0.0f;  //äº¤æµç”µå‹è¿‡æµä¿æŠ¤ç‚¹
 
-extern float      Vref_LLC;     //LLCÊä³öµçÑ¹²Î¿¼Öµ
-extern float      Vref_PFC;     //PFCÊä³öµçÑ¹²Î¿¼Öµ
-extern float      PFC_duty_max_start;//PFCÆô¶¯Ê±£¬ÏŞÖÆ×î´óÕ¼¿Õ±È£¬·ÀÖ¹µç¸Ğ±¥ºÍ
+extern float      Vref_LLC;     //LLCè¾“å‡ºç”µå‹å‚è€ƒå€¼
+extern float      Vref_PFC;     //PFCè¾“å‡ºç”µå‹å‚è€ƒå€¼
+extern float      PFC_duty_max_start;//PFCå¯åŠ¨æ—¶ï¼Œé™åˆ¶æœ€å¤§å ç©ºæ¯”ï¼Œé˜²æ­¢ç”µæ„Ÿé¥±å’Œ
 
-uint32_t OCP_CNT1       =0;     //OCP¹ıÁ÷´ÎÊı¼ÆÊıÆ÷
-uint32_t OVP_CNT        =0;     //OVP¹ıÑ¹´ÎÊı¼ÆÊıÆ÷
-uint16_t ACRMS_CNT      =0;     //¼ÇÂ¼²É¼¯ACµçÑ¹µãÊı
+uint32_t OCP_CNT1       =0;     //OCPè¿‡æµæ¬¡æ•°è®¡æ•°å™¨
+uint32_t OVP_CNT        =0;     //OVPè¿‡å‹æ¬¡æ•°è®¡æ•°å™¨
+uint16_t ACRMS_CNT      =0;     //è®°å½•é‡‡é›†ACç”µå‹ç‚¹æ•°
 uint16_t ACRMS_CNT1     =0;
 
-/**********************¶¨Òå±êÖ¾Î»*********************************/
+/**********************å®šä¹‰æ ‡å¿—ä½*********************************/
 DP_FlagStatus    flag_Soft_start =Run;
 DP_FlagStatus    flag_start_cnt  =Run;
 DP_FlagStatus    ERROR_flag      =STOP;
 DP_FlagStatus    Data_update_flag=STOP;
 Error_FlagStatus flag_Vin_ovp    =Normal;
 Error_FlagStatus flag_Vin_uvp    =Normal;
-/**********************Íâ²¿±äÁ¿**************************************/   
+/**********************å¤–éƒ¨å˜é‡**************************************/   
 extern   uint16_t  ADC1_RESULT[3];
 extern   uint8_t   PC_command[50];
 /********************************************************************/
-//Íâ²¿¶¨Òå½á¹¹Ìå£º
+//å¤–éƒ¨å®šä¹‰ç»“æ„ä½“ï¼š
 extern DMA_HandleTypeDef    ADC1_DMA_Handler;
 extern HRTIM_HandleTypeDef  HRTIM1_structure;
 extern DAC_HandleTypeDef    DAC_1_Handler;
 
-/**********************¸´Î»±äÁ¿**************************************/
+/**********************å¤ä½å˜é‡**************************************/
  void Reset_VAR(void)
 {
   HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TA1;	
   HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TA2;
   HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TC1;	
   HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TC2;
-	flag_Soft_start =Run;  //³õÊ¼»¯FLAG
-	flag_start_cnt  =Run;  //³õÊ¼»¯FLAG 
-	ERROR_flag      =STOP; //³õÊ¼»¯FLAG  
-	Data_update_flag=STOP;  //³õÊ¼»¯FLAG  
+	flag_Soft_start =Run;  //åˆå§‹åŒ–FLAG
+	flag_start_cnt  =Run;  //åˆå§‹åŒ–FLAG 
+	ERROR_flag      =STOP; //åˆå§‹åŒ–FLAG  
+	Data_update_flag=STOP;  //åˆå§‹åŒ–FLAG  
 	
 	HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_A].PERxR=Min_period;
-	HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_A].CMP1xR=Min_period>>1;//¸üĞÂÕ¼¿Õ±È
+	HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_A].CMP1xR=Min_period>>1;//æ›´æ–°å ç©ºæ¯”
 
-  PFC_voltage     =0.0f;  //PFCÉıÑ¹390V
-  PFC_current     =0.0f;  //PFCµç¸ĞµçÁ÷
-  AC_peak_voltage =0.0f;  //AC½»Á÷ÊäÈëµçÑ¹Ë²Ê±Öµ
-  AC_RMS          =0.0f;  //AC½»Á÷ÊäÈëÓĞĞ§Öµ
-  Vout            =0.0f;  //LLCÊä³öµçÑ¹
-  Iout            =0.0f;  //LLCÊä³öµçÁ÷
+  PFC_voltage     =0.0f;  //PFCå‡å‹390V
+  PFC_current     =0.0f;  //PFCç”µæ„Ÿç”µæµ
+  AC_peak_voltage =0.0f;  //ACäº¤æµè¾“å…¥ç”µå‹ç¬æ—¶å€¼
+  AC_RMS          =0.0f;  //ACäº¤æµè¾“å…¥æœ‰æ•ˆå€¼
+  Vout            =0.0f;  //LLCè¾“å‡ºç”µå‹
+  Iout            =0.0f;  //LLCè¾“å‡ºç”µæµ
 
-  PFC_ovp         =440.0f; //ÊäÈë¹ıÑ¹±£»¤µã
-  LLC_ocp         =2.2f;   //Êä³öµçÁ÷¹ıÁ÷±£»¤µã	
-  AC_OVP          =275.0f; //½»Á÷µçÑ¹¹ıÑ¹±£»¤µã
-  AC_UVP          =75.0f;  //½»Á÷µçÑ¹¹ıÑ¹±£»¤µã
-	AC_OCP          =1.8f;   //½»Á÷µçÑ¹¹ıÁ÷±£»¤µã
-	LLC_ovp         =27.0f;   //Êä³ö¹ıÑ¹±£»¤µã
+  PFC_ovp         =440.0f; //è¾“å…¥è¿‡å‹ä¿æŠ¤ç‚¹
+  LLC_ocp         =2.2f;   //è¾“å‡ºç”µæµè¿‡æµä¿æŠ¤ç‚¹	
+  AC_OVP          =275.0f; //äº¤æµç”µå‹è¿‡å‹ä¿æŠ¤ç‚¹
+  AC_UVP          =75.0f;  //äº¤æµç”µå‹è¿‡å‹ä¿æŠ¤ç‚¹
+	AC_OCP          =1.8f;   //äº¤æµç”µå‹è¿‡æµä¿æŠ¤ç‚¹
+	LLC_ovp         =27.0f;   //è¾“å‡ºè¿‡å‹ä¿æŠ¤ç‚¹
 	
-  OCP_CNT1        =0;     //OCP¹ıÁ÷´ÎÊı¼ÆÊıÆ÷
-	OVP_CNT         =0;     //OVP¹ıÑ¹´ÎÊı¼ÆÊıÆ÷
-	ACRMS_CNT       =0;     //ÇåÁã
-	ACRMS_CNT1      =0;     //ÇåÁã
-	PC_command[0]=0;        //ÇåÁã
-	PC_command[1]=0;        //ÇåÁã
-	PC_command[2]=0;        //ÇåÁã
-	PC_command[3]=0;        //ÇåÁã
+  OCP_CNT1        =0;     //OCPè¿‡æµæ¬¡æ•°è®¡æ•°å™¨
+	OVP_CNT         =0;     //OVPè¿‡å‹æ¬¡æ•°è®¡æ•°å™¨
+	ACRMS_CNT       =0;     //æ¸…é›¶
+	ACRMS_CNT1      =0;     //æ¸…é›¶
+	PC_command[0]=0;        //æ¸…é›¶
+	PC_command[1]=0;        //æ¸…é›¶
+	PC_command[2]=0;        //æ¸…é›¶
+	PC_command[3]=0;        //æ¸…é›¶
 }
 
-/**********************ÏµÍ³ÈÎÎñ**************************************/
+/**********************ç³»ç»Ÿä»»åŠ¡**************************************/
 typedef enum
 {
- Task_0_Initial_state, //³õÊ¼×´Ì¬
- Task_1_Vac_detc,      //¼ì²âÊäÈëµçÑ¹
- Task_2_Vbus_detc,     //¼ì²âÊäÈëµçÑ¹
- Task_3_Iac_detc,      //¼ì²âÊä³öµçÑ¹
- Task_4_Vout_detc,     //¼ì²âÊä³öµçÑ¹
- Task_5_Iout_detc,     //¼ì²âÊä³öµçÑ¹
- Task_6_PC_command,    //¼ì²âÊä³öµçÑ¹
- Task_7_Soft_start     //¿ªÊ¼»ºÆô¶¯
+ Task_0_Initial_state, //åˆå§‹çŠ¶æ€
+ Task_1_Vac_detc,      //æ£€æµ‹è¾“å…¥ç”µå‹
+ Task_2_Vbus_detc,     //æ£€æµ‹è¾“å…¥ç”µå‹
+ Task_3_Iac_detc,      //æ£€æµ‹è¾“å‡ºç”µå‹
+ Task_4_Vout_detc,     //æ£€æµ‹è¾“å‡ºç”µå‹
+ Task_5_Iout_detc,     //æ£€æµ‹è¾“å‡ºç”µå‹
+ Task_6_PC_command,    //æ£€æµ‹è¾“å‡ºç”µå‹
+ Task_7_Soft_start     //å¼€å§‹ç¼“å¯åŠ¨
 }System_Task;
 
 System_Task Current_State,Next_State; 
 
-void state_machine(void)//×´Ì¬»ú
+void state_machine(void)//çŠ¶æ€æœº
 {
 	Next_State=Current_State=Task_0_Initial_state;
 	while(1)
@@ -113,38 +113,38 @@ void state_machine(void)//×´Ì¬»ú
 		 Current_State=Next_State;
 		 switch(Current_State)
 			{
-				case Task_0_Initial_state://³õÊ¼×´Ì¬
+				case Task_0_Initial_state://åˆå§‹çŠ¶æ€
 													{	 
-                             Reset_VAR();										 //¸´Î»±äÁ¿
-														 Red_ON();                       //ÁÁºìµÆ
-														 PID_INT();                      //PID²¹³¥Æ÷³õÊ¼»¯
-                             type_3_int();                   //³õÊ¼»¯LLC²¹³¥Æ÷
-                             Delay_ms(1000);                 //ÑÓÊ±		 
-									 					 Next_State=Task_1_Vac_detc;		 //ÏÂÒ»×´Ì¬£º¶ÁÈ¡ADCÖµ										
+                             Reset_VAR();										 //å¤ä½å˜é‡
+														 Red_ON();                       //äº®çº¢ç¯
+														 PID_INT();                      //PIDè¡¥å¿å™¨åˆå§‹åŒ–
+                             type_3_int();                   //åˆå§‹åŒ–LLCè¡¥å¿å™¨
+                             Delay_ms(1000);                 //å»¶æ—¶		 
+									 					 Next_State=Task_1_Vac_detc;		 //ä¸‹ä¸€çŠ¶æ€ï¼šè¯»å–ADCå€¼										
 													}  
 													break;
-				case Task_1_Vac_detc://¼ì²â½»Á÷ÊäÈëµçÑ¹
+				case Task_1_Vac_detc://æ£€æµ‹äº¤æµè¾“å…¥ç”µå‹
 													{	
                             if(Data_update_flag==STOP){Next_State = Task_1_Vac_detc;break;}
                             Data_update_flag=STOP;														
-														if (AC_RMS > AC_OVP) //¹ıÑ¹
+														if (AC_RMS > AC_OVP) //è¿‡å‹
 														{
 															flag_Vin_ovp = Error;			   
 															Next_State = Task_0_Initial_state; 
 															break;
 														}
-														if (flag_Vin_ovp == Error)//¹ıÑ¹ÖĞ
+														if (flag_Vin_ovp == Error)//è¿‡å‹ä¸­
 														{
 															if (AC_RMS <AC_OVP-20.0f)flag_Vin_ovp = Normal;
 															else{Next_State = Task_0_Initial_state;break;} 
 														}
-														if (AC_RMS < AC_UVP)//Ç·Ñ¹
+														if (AC_RMS < AC_UVP)//æ¬ å‹
 														{
 															flag_Vin_uvp = Error; 
 															Next_State = Task_0_Initial_state;
 															break;
 														}
-														if (flag_Vin_uvp == Error)//Ç·Ñ¹ÖĞ
+														if (flag_Vin_uvp == Error)//æ¬ å‹ä¸­
 														{
 															if (AC_RMS > AC_UVP+20.0f)flag_Vin_uvp = Normal;
 															else{Next_State = Task_0_Initial_state;break;}
@@ -152,32 +152,32 @@ void state_machine(void)//×´Ì¬»ú
 														Next_State = Task_2_Vbus_detc;
 													}
 													break;	
-				case Task_2_Vbus_detc : //¼ì²âPFCÊä³öµçÑ¹ 
+				case Task_2_Vbus_detc : //æ£€æµ‹PFCè¾“å‡ºç”µå‹ 
 													{																	  
-													  if(PFC_voltage>PFC_ovp){Next_State=Task_0_Initial_state;break;}//¹ıÑ¹ÁË
+													  if(PFC_voltage>PFC_ovp){Next_State=Task_0_Initial_state;break;}//è¿‡å‹äº†
 														Next_State=Task_3_Iac_detc;																																																		 												
 													}					
 													break;			
-				case Task_3_Iac_detc : //¼ì²âPFCµçÁ÷
+				case Task_3_Iac_detc : //æ£€æµ‹PFCç”µæµ
 													{																	  
-													  if(PFC_current>AC_OCP){Next_State=Task_0_Initial_state;break;}//¹ıÁ÷ÁË
+													  if(PFC_current>AC_OCP){Next_State=Task_0_Initial_state;break;}//è¿‡æµäº†
 														Next_State=Task_4_Vout_detc;																																																		 												
 													}					
 													break;		
-				case Task_4_Vout_detc : //¼ì²âLLCÊä³öµçÑ¹
+				case Task_4_Vout_detc : //æ£€æµ‹LLCè¾“å‡ºç”µå‹
 													{
                             if(Vout>LLC_ovp)OVP_CNT++;
 														else OVP_CNT=0;
 														if(OVP_CNT>500){Next_State=Task_0_Initial_state;break;} 
 														if(Vref_LLC>5.6f)
 														{
-															//´Î¼¶60usÄÚÃ»ÓĞ·¢ËÍÊı¾İ£¬Òì³£ÁË£¬ĞèÒª¹Ø»ú
+															//æ¬¡çº§60uså†…æ²¡æœ‰å‘é€æ•°æ®ï¼Œå¼‚å¸¸äº†ï¼Œéœ€è¦å…³æœº
 														  if(TIM2->CNT>50||Vout<3.6){Next_State=Task_0_Initial_state;break;} 
 														}
                            	Next_State=Task_5_Iout_detc;																																																														 												
 													}					
 													break;	
-				case Task_5_Iout_detc : //¼ì²âLLCÊä³öµçÁ÷
+				case Task_5_Iout_detc : //æ£€æµ‹LLCè¾“å‡ºç”µæµ
 													{
                             if(Iout>LLC_ocp)OCP_CNT1++;
 														else OCP_CNT1=0;
@@ -185,18 +185,18 @@ void state_machine(void)//×´Ì¬»ú
                             else 		Next_State=Task_6_PC_command;																																																															 												
 													}					
 													break;			
-				case Task_6_PC_command : //¼ì²âÉÏÎ»»úÖ¸Áî
+				case Task_6_PC_command : //æ£€æµ‹ä¸Šä½æœºæŒ‡ä»¤
 													{
                             if(flag_start_cnt!=STOP)	Next_State=Task_7_Soft_start ; 
                             else 		Next_State=Task_1_Vac_detc;																																																														 												
 													}					
 													break;														
-				case Task_7_Soft_start ://»ºÆô¶¯
+				case Task_7_Soft_start ://ç¼“å¯åŠ¨
 													{
-														Green_ON();//ÏµÍ³Ö¸Ê¾	
+														Green_ON();//ç³»ç»ŸæŒ‡ç¤º	
                             flag_start_cnt=STOP;
-														HRTIM1->sCommonRegs.OENR |= HRTIM_OUTPUT_TC1;//Ê¹ÄÜÊä³ö
-                            Vref_PFC=AC_RMS*1.414f;	//PFCÊä³ö£¬´Óµ±Ç°µç½âµçÈİµçÑ¹¿ªÊ¼											
+														HRTIM1->sCommonRegs.OENR |= HRTIM_OUTPUT_TC1;//ä½¿èƒ½è¾“å‡º
+                            Vref_PFC=AC_RMS*1.414f;	//PFCè¾“å‡ºï¼Œä»å½“å‰ç”µè§£ç”µå®¹ç”µå‹å¼€å§‹											
 													  Next_State=Task_1_Vac_detc;													
 													}														
 													break;													
@@ -210,49 +210,49 @@ void HRTIM1_TIMC_IRQHandler(void)
 if((HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_C].TIMxDIER & HRTIM_TIM_IT_REP) == HRTIM_TIM_IT_REP)
 {
  HRTIM1->sTimerxRegs[HRTIM_TIMERINDEX_TIMER_C].TIMxICR = HRTIM_TIM_IT_REP;
- __HAL_DMA_CLEAR_FLAG(&ADC1_DMA_Handler, DMA_FLAG_TC1);//Çå³ı±êÖ¾Î»
- if((COMP2->CSR&0x40000000)!=0x40000000&&flag_start_cnt==STOP&&Vref_PFC>=390)//±È½ÏÆ÷Êä³öµÍµçÆ½£¬Î´·¢Éú¹ıÁ÷±£»¤
+ __HAL_DMA_CLEAR_FLAG(&ADC1_DMA_Handler, DMA_FLAG_TC1);//æ¸…é™¤æ ‡å¿—ä½
+ if((COMP2->CSR&0x40000000)!=0x40000000&&flag_start_cnt==STOP&&Vref_PFC>=390)//æ¯”è¾ƒå™¨è¾“å‡ºä½ç”µå¹³ï¼Œæœªå‘ç”Ÿè¿‡æµä¿æŠ¤
  {
-	__HAL_COMP_COMP2_EXTI_ENABLE_IT(); //Ê¹ÄÜ±È½ÏÆ÷¹ıÁ÷ÖĞ¶Ï
-	HRTIM1->sCommonRegs.OENR |= HRTIM_OUTPUT_TA1;//Ê¹ÄÜÊä³ö
-	HRTIM1->sCommonRegs.OENR |= HRTIM_OUTPUT_TA2;//Ê¹ÄÜÊä³ö
+	__HAL_COMP_COMP2_EXTI_ENABLE_IT(); //ä½¿èƒ½æ¯”è¾ƒå™¨è¿‡æµä¸­æ–­
+	HRTIM1->sCommonRegs.OENR |= HRTIM_OUTPUT_TA1;//ä½¿èƒ½è¾“å‡º
+	HRTIM1->sCommonRegs.OENR |= HRTIM_OUTPUT_TA2;//ä½¿èƒ½è¾“å‡º
  }
  Data_update_flag=Run;
 // PA0   ADC1_IN1   PFC_CURRENT
 // PA1   ADC1_IN2   PFC_VOLTAGE
-// PA2   ADC1_IN3   ½»Á÷µçÑ¹ÊäÈë
- PFC_current       =(float)((ADC1_RESULT[0]*3300)>>12)*0.0017f;//»¯¼ò£ºR22/R23=100K¦¸/5.1K¦¸£¬²ÉÑùµç×è30ºÁÅ·£¬×¢Òâµ¥Î»A
- PFC_voltage       =(float)((ADC1_RESULT[1]*3300)>>12)*0.137f;//»¯¼ò£º1+680K¦¸*2/R37=1+1360/10=137,×¢Òâµ¥Î»V
+// PA2   ADC1_IN3   äº¤æµç”µå‹è¾“å…¥
+ PFC_current       =(float)((ADC1_RESULT[0]*3300)>>12)*0.0017f;//åŒ–ç®€ï¼šR22/R23=100KÎ©/5.1KÎ©ï¼Œé‡‡æ ·ç”µé˜»30æ¯«æ¬§ï¼Œæ³¨æ„å•ä½A
+ PFC_voltage       =(float)((ADC1_RESULT[1]*3300)>>12)*0.137f;//åŒ–ç®€ï¼š1+680KÎ©*2/R37=1+1360/10=137,æ³¨æ„å•ä½V
  AC_peak_voltage=((ADC1_RESULT[2]*3300)>>12)*0.001f;
-//²âÁ¿ÓĞĞ§Öµ£¬1000¸öµãµÄÆ½·½ºÍ¿ª¸ùºÅ
+//æµ‹é‡æœ‰æ•ˆå€¼ï¼Œ1000ä¸ªç‚¹çš„å¹³æ–¹å’Œå¼€æ ¹å·
  ACRMS_CNT++;
- if(ACRMS_CNT>=3){ACRMS_CNT=0;ACRMS_CNT1+=1;AC_RMS2+=AC_peak_voltage*AC_peak_voltage;}//mV×ªV
+ if(ACRMS_CNT>=3){ACRMS_CNT=0;ACRMS_CNT1+=1;AC_RMS2+=AC_peak_voltage*AC_peak_voltage;}//mVè½¬V
  if(ACRMS_CNT1>=999){AC_RMS=137.0f*sqrtf(AC_RMS2*0.001f);ACRMS_CNT1=0;AC_RMS2=0.0f;USART3->TDR=AC_RMS*0.98f;}
-//´¦Àí´Î¼¶·¢¹ıÀ´µÄµçÑ¹µçÁ÷Êı¾İ£¬¼û485.cÎÄ¼ş
- Vout=(((((uint16_t)PC_command[1]<<6)|PC_command[0])*3300)>>12)*0.011f;//R93/R94+1=10+1;    //mV×ªV
- Iout=(((((uint16_t)PC_command[3]<<6)|PC_command[2])*3300)>>12)*0.0102f;  //R86/R87=19.6078431£¬²ÉÑùµç×è5mÅ·
-//´¦ÀíPFC+LLC»·Â·
+//å¤„ç†æ¬¡çº§å‘è¿‡æ¥çš„ç”µå‹ç”µæµæ•°æ®ï¼Œè§485.cæ–‡ä»¶
+ Vout=(((((uint16_t)PC_command[1]<<6)|PC_command[0])*3300)>>12)*0.011f;//R93/R94+1=10+1;    //mVè½¬V
+ Iout=(((((uint16_t)PC_command[3]<<6)|PC_command[2])*3300)>>12)*0.0102f;  //R86/R87=19.6078431ï¼Œé‡‡æ ·ç”µé˜»5mæ¬§
+//å¤„ç†PFC+LLCç¯è·¯
  if(flag_start_cnt==STOP)
 	 {
-		PID_loop(PFC_voltage,PFC_current);//¼ÆËãPFCµçÑ¹Íâ»·+µçÁ÷ÄÚ»·
-    if(Vref_PFC>=390)type_3_cal(Vout);//PFCÊä³öµçÑ¹µ½´ï390V£¬¿ÉÒÔ½øĞĞLLC¼ÆËãÁË
-		if(flag_Soft_start!=STOP)//»ºÆô¶¯£¬PFCÊä³öµçÑ¹ÅÀÆÂµ½390V£¬·ÀÖ¹´óµçÁ÷¹ı³åµÈ
+		PID_loop(PFC_voltage,PFC_current);//è®¡ç®—PFCç”µå‹å¤–ç¯+ç”µæµå†…ç¯
+    if(Vref_PFC>=390)type_3_cal(Vout);//PFCè¾“å‡ºç”µå‹åˆ°è¾¾390Vï¼Œå¯ä»¥è¿›è¡ŒLLCè®¡ç®—äº†
+		if(flag_Soft_start!=STOP)//ç¼“å¯åŠ¨ï¼ŒPFCè¾“å‡ºç”µå‹çˆ¬å¡åˆ°390Vï¼Œé˜²æ­¢å¤§ç”µæµè¿‡å†²ç­‰
 		 {		
 			 	 if(Vref_PFC<390)
 				 {
-					 Vref_PFC+=0.001f;//PFCÊä³öµçÑ¹Ã¿´ÎÀÛ[¼Ó1mV
+					 Vref_PFC+=0.001f;//PFCè¾“å‡ºç”µå‹æ¯æ¬¡ç´¯[åŠ 1mV
 					 PFC_duty_max_start+=0.0001f;
-			     if(PFC_duty_max_start>0.8f)PFC_duty_max_start=0.8f;//Æô¶¯¹ı³ÌÏŞÖÆPFC³å»÷µçÁ÷
+			     if(PFC_duty_max_start>0.8f)PFC_duty_max_start=0.8f;//å¯åŠ¨è¿‡ç¨‹é™åˆ¶PFCå†²å‡»ç”µæµ
 				 }
-         else if(Vref_LLC<21.0)//LLCÊä³öµçÑ¹ÅÀÆÂµ½21V£¬¸Ä±ä¸ÃÖµ¿ÉÒÔ¸Ä±äLLCÊä³öµçÑ¹19~23V
+         else if(Vref_LLC<21.0)//LLCè¾“å‡ºç”µå‹çˆ¬å¡åˆ°21Vï¼Œæ”¹å˜è¯¥å€¼å¯ä»¥æ”¹å˜LLCè¾“å‡ºç”µå‹19~23V
 				 {
 					 TIM2->CNT=0;
-					 Vref_LLC+=0.001f;	//LLCÊä³öµçÑ¹Ã¿´ÎÀÛ[¼Ó1mV
-					 //ÏŞÖÆLLCĞ³Õñ»ØÂ·µçÁ÷·åÖµ£¬¼õĞ¡³å»÷µçÁ÷
-					 //µçÁ÷´«¸ĞÆ÷0.132V´ú±í1AµçÁ÷£¬ÖĞĞÄÖµ1.65V£¬²Î¿¼Æ÷¼şÊÖ²á
-					 HAL_DAC_SetValue(&DAC_1_Handler,DAC_CHANNEL_1,DAC_ALIGN_12B_R,2448);//ãĞÖµ¿ÉÒÔÊÊµ±È¡´óÒ»Ğ©
+					 Vref_LLC+=0.0001f;	//LLCè¾“å‡ºç”µå‹æ¯æ¬¡ç´¯[åŠ 1mV
+					 //é™åˆ¶LLCè°æŒ¯å›è·¯ç”µæµå³°å€¼ï¼Œå‡å°å†²å‡»ç”µæµ
+					 //ç”µæµä¼ æ„Ÿå™¨0.132Vä»£è¡¨1Aç”µæµï¼Œä¸­å¿ƒå€¼1.65Vï¼Œå‚è€ƒå™¨ä»¶æ‰‹å†Œ
+					 HAL_DAC_SetValue(&DAC_1_Handler,DAC_CHANNEL_1,DAC_ALIGN_12B_R,2448);//é˜ˆå€¼å¯ä»¥é€‚å½“å–å¤§ä¸€äº›
 				 }					 
-         else flag_Soft_start=STOP;//PFC+LLCÆô¶¯Íê±Ï					 			 
+         else flag_Soft_start=STOP;//PFC+LLCå¯åŠ¨å®Œæ¯•					 			 
 		 }
 	 }
 	}
@@ -264,11 +264,12 @@ void COMP2_IRQHandler(void)
   if (COMP_EXTI_GET_FLAG(extiline) != RESET)
   {
     COMP_EXTI_CLEAR_FLAG(extiline);
-		__HAL_COMP_COMP2_EXTI_DISABLE_IT();//¹Ø±Õ±È½ÏÆ÷ÖĞ¶Ï
-    HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TA1;	//¹Ø±ÕPWMÊä³ö
-		HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TA2;  //¹Ø±ÕPWMÊä³ö
+		__HAL_COMP_COMP2_EXTI_DISABLE_IT();//å…³é—­æ¯”è¾ƒå™¨ä¸­æ–­
+    HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TA1;	//å…³é—­PWMè¾“å‡º
+		HRTIM1->sCommonRegs.ODISR	|= HRTIM_OUTPUT_TA2;  //å…³é—­PWMè¾“å‡º
   }
 }
+
 
 
 
